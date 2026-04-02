@@ -1,53 +1,84 @@
-# AI Video Editor
+# Johri
 
-Production-oriented React Native (Expo) app: timeline editing, FFmpeg-based export, modular AI services (OpenAI when configured, deterministic mocks offline), Zustand persistence, and a CapCut-style dark UI.
+Johri is an AI-assisted mobile video editing application built with React Native (Expo + TypeScript).  
+It combines a modern editing workflow with conversational AI controls so users can import videos, preview changes, apply edits, and export final content from a single app.
 
-## Requirements
+## Overview
+
+Johri is designed around three core goals:
+
+- **Fast mobile editing** with trim, split, speed, filters, overlays, and project persistence.
+- **AI-first interaction** through a chat-based editor that translates user prompts into edit actions.
+- **Practical export pipeline** using FFmpeg-based processing (with safe runtime fallbacks where native processing is unavailable).
+
+## Key Features
+
+- Chat-driven edit planning (`trim`, `split`, `speed`, `filters`, subtitles intent).
+- Import flow with device video listing and manual media picker fallback.
+- Video preview support in editor workflows.
+- Subtitle generation pipeline with timeline mapping and optional burn-in on export.
+- Project save/load with local persistence (`zustand` + `AsyncStorage`).
+- Export/share flow for generated outputs.
+
+## Tech Stack
+
+- React Native + Expo (TypeScript, strict mode)
+- React Navigation
+- Zustand state management
+- Expo Media modules (Image Picker / Media Library / File System / Sharing)
+- AI service layer (OpenAI-compatible + provider fallbacks)
+- FFmpeg-oriented processing service abstraction
+
+## Getting Started
+
+### Prerequisites
 
 - Node.js 20+
-- For **Expo Go**: UI, persistence, and AI mocks work; **FFmpeg native code is not in Expo Go** — export falls back to copying files so you can still test flows.
-- For **full video processing**: create a **development build** (`expo-dev-client` is included).
+- npm
+- Android Studio / Xcode (for native builds)
 
-## Setup
+### Install
 
 ```bash
 cd ai-video-editor
 npm install
 ```
 
-Copy environment template and add keys (optional):
+### Environment
 
 ```bash
 copy .env.example .env
 ```
 
-See `.env.example` for all variables. Common ones:
+Configure only what you need. See `.env.example` for complete variables.
+
+Common variables:
 
 | Variable | Purpose |
 | --- | --- |
-| `EXPO_PUBLIC_OPENAI_API_KEY` | Whisper captions, GPT, TTS |
-| `EXPO_PUBLIC_OPENAI_API_BASE` | Optional API base (default `https://api.openai.com/v1`) |
-| `EXPO_PUBLIC_OPENAI_WHISPER_MODEL` | e.g. `whisper-1` |
-| `EXPO_PUBLIC_REPLICATE_API_TOKEN` | Optional GPU models |
-| `EXPO_PUBLIC_ASSEMBLYAI_API_KEY` | Placeholder for alternate STT (wire in `aiService`) |
-| `EXPO_PUBLIC_DEEPGRAM_API_KEY` | Placeholder for alternate STT |
-| `EXPO_PUBLIC_FFMPEG_VIDEO_PRESET` | libx264 preset (e.g. `veryfast`) |
-| `EXPO_PUBLIC_FFMPEG_VIDEO_CRF` | Quality (e.g. `23`) |
-| `EXPO_PUBLIC_FFMPEG_AUDIO_BITRATE` | AAC bitrate (e.g. `128k`) |
+| `EXPO_PUBLIC_OPENAI_API_KEY` | AI chat planning, Whisper captions, TTS |
+| `EXPO_PUBLIC_OPENAI_API_BASE` | Optional OpenAI-compatible base URL |
+| `EXPO_PUBLIC_OPENAI_WHISPER_MODEL` | Whisper model ID (for STT) |
+| `EXPO_PUBLIC_DEEPGRAM_API_KEY` | Optional alternate speech-to-text |
+| `EXPO_PUBLIC_REPLICATE_API_TOKEN` | Optional model provider integrations |
+| `EXPO_PUBLIC_AI_BACKEND_URL` | Optional backend endpoint for edit planning |
+| `EXPO_PUBLIC_FFMPEG_VIDEO_PRESET` | FFmpeg encode preset |
+| `EXPO_PUBLIC_FFMPEG_VIDEO_CRF` | FFmpeg quality factor |
+| `EXPO_PUBLIC_FFMPEG_AUDIO_BITRATE` | FFmpeg audio bitrate |
 
-Keys are embedded in the client bundle — for production, proxy through your backend.
+> Note: `EXPO_PUBLIC_*` variables are bundled into the client app. For production security, route sensitive AI requests through your backend.
 
-Start Metro:
+### Run
 
 ```bash
-npx expo start
+npx expo start --clear
 ```
 
-Then press `i` / `a` for simulator or scan the QR code with Expo Go.
+## Native Build Notes
 
-## Native build (FFmpeg Kit)
+Some advanced video processing paths require native runtime support and may not fully work in Expo Go on all Android versions.
 
-`ffmpeg-kit-react-native` requires native code. After installing dependencies:
+Use a development build for full native behavior:
 
 ```bash
 npx expo prebuild
@@ -56,31 +87,25 @@ npx expo run:android
 npx expo run:ios
 ```
 
-Use a physical device or emulator with enough storage for temp transcodes.
+## Project Structure
 
-## Project layout
+- `src/screens` — Home, import, chat editor, export, projects
+- `src/navigation` — tab + stack navigation
+- `src/services/ai` — AI adapters and chat edit planning
+- `src/services/video` — media import/export and processing helpers
+- `src/store` — editor/project/theme state
+- `src/components` — reusable UI primitives and preview components
 
-- `src/screens` — Home, Editor stack (Import, Timeline, Export), AI Tools, Projects
-- `src/store` — `useEditorStore` (timeline + undo/redo), `useProjectStore` + `useThemeStore` (AsyncStorage)
-- `src/services/ai` — OpenAI + mocks (`aiService.ts`)
-- `src/services/video` — FFmpeg helpers + export pipeline (`ffmpegService.ts`, `exportService.ts`)
-- `src/navigation` — Bottom tabs + editor stack
+## Current Scope and Roadmap
 
-## Feature notes
+Current implementation focuses on mobile-first editing + AI orchestration.  
+Recommended next phase for production:
 
-- **Trim + AI subtitles**: Timeline trims clips per clip; **Generate subtitles (Whisper)** maps cues onto the export timeline; enable **Burn subtitles into exported MP4** to bake them with FFmpeg.
-- **Speed / music in export**: Timeline supports speed UI and music metadata; the export pipeline currently concatenates trimmed clips and applies color grade. Extend `exportService.ts` with `atempo` / audio mux when you need broadcast parity.
-- **ffmpeg-kit** npm package is deprecated upstream; plan migration to maintained builds or host heavy processing server-side.
+- Backend job pipeline for heavy processing (render queue + storage + status updates)
+- Secure server-side AI key handling
+- Rich timeline UX (waveforms, transitions, multi-track controls)
+- End-to-end tests and analytics instrumentation
 
-## Suggested improvements
+## License
 
-- Server-side API for secrets and GPU style transfer; keep only session tokens on device.
-- Waveform thumbnails, magnetic timeline, and `react-native-reanimated` drag reorder for clips.
-- SQLite (e.g. WatermelonDB) for large libraries; background export task with progress notifications.
-- E2E tests (Detox) for import → export paths.
-
-## Monetization ideas
-
-- **Subscriptions**: “Pro” tier for 4K export, cloud project sync, premium AI models, stock music.
-- **Credits**: Pay-per-minute for Whisper / GPT / Replicate to limit API abuse.
-- **Templates & packs**: One-time purchases for transitions, LUTs, and motion titles.
+This project is currently private/internal. Add your preferred license before public distribution.
